@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>To-Do List</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f4f4;
+      display: flex;
+      justify-content: center;
+      padding: 40px;
+    }
+
+    .container {
+      background: #fff;
+      width: 4100px;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+
+    h1 {
+      text-align: center;
+    }
+
+    form {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    input {
+      flex: 1;
+      padding: 8px;
+    }
+
+    button {
+      padding: 8px 12px;
+      cursor: pointer;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+    }
+
+    li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px;
+      margin-bottom: 5px;
+      border-radius: 5px;
+      background: #eee;
+    }
+
+    li.concluida {
+      text-decoration: line-through;
+      background: #c8e6c9;
+    }
+
+    .acoes button {
+      margin-left: 5px;
+    }
+    .pendente {
+      display: inline-block;
+      margin-right: 8px;
+      padding: 2px 6px;
+      background: #fff3cd;
+      color: #856404;
+      border-radius: 12px;
+      font-size: 12px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="container">
+    <h1>📝 LISTA DE TAREFAS</h1>
+
+    <form id="formTarefa">
+      <input type="text" id="titulo" placeholder="Adicione nova tarefa..." required />
+      <button type="submit">Adicionar</button>
+    </form>
+
+    <ul id="listaTarefas"></ul>
+  </div>
+
+  <script>
+    const API_URL = "https://jsonplaceholder.typicode.com/todos";
+    const lista = document.getElementById("listaTarefas");
+    const form = document.getElementById("formTarefa");
+    const input = document.getElementById("titulo");
+
+    // Adicionar tarefa
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const novaTarefa = {
+        title: input.value,
+        completed: false
+      };
+
+      try {
+        const response = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(novaTarefa)
+        });
+
+         if (!response.ok) throw new Error("Erro ao adicionar");
+
+        const tarefaCriada = await response.json();
+        criarElementoTarefa(tarefaCriada);
+        input.value = "";
+
+      } catch (error) {
+        alert("Erro ao adicionar tarefa.");
+      }
+    });
+
+    function criarElementoTarefa(tarefa) {
+      const li = document.createElement("li");
+      if (tarefa.completed) li.classList.add("concluida");
+
+      const span = document.createElement("span");
+      span.textContent = tarefa.title;
+
+      const acoes = document.createElement("div");
+      acoes.className = "acoes";
+
+      const btnConcluir = document.createElement("button");
+      btnConcluir.textContent = "✔";
+      btnConcluir.onclick = () => alternarConclusao(tarefa, li);
+
+      const btnRemover = document.createElement("button");
+      btnRemover.textContent = "🗑";
+      btnRemover.onclick = () => removerTarefa(tarefa.id, li);
+
+        const spanPendente = document.createElement("span");
+        spanPendente.className = "pendente";
+        spanPendente.style.display = tarefa.completed ? "none" : "inline-block";
+        spanPendente.textContent = tarefa.completed ? "" : "Pendente";
+
+        acoes.appendChild(btnConcluir);
+        acoes.appendChild(spanPendente);
+        acoes.appendChild(btnRemover);
+
+      li.appendChild(span);
+      li.appendChild(acoes);
+      lista.appendChild(li);
+    }
+
+    async function alternarConclusao(tarefa, li) {
+      try {
+        await fetch(`${API_URL}/${tarefa.id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...tarefa, completed: !tarefa.completed })
+        });
+
+        tarefa.completed = !tarefa.completed;
+        li.classList.toggle("concluida");
+        const pendingEl = li.querySelector('.pendente');
+        if (pendingEl) {
+          pendingEl.style.display = tarefa.completed ? 'none' : 'inline-block';
+          pendingEl.textContent = tarefa.completed ? '' : 'Pendente';
+        }
+
+      } catch {
+        alert("Erro ao atualizar tarefa.");
+      }
+    }
+
+    async function removerTarefa(id, li) {
+      try {
+        await fetch(`${API_URL}/${id}`, { method: "DELETE" });
+        li.remove();
+      } catch {
+        alert("Erro ao remover tarefa.");
+      }
+    }
+  </script>
+
+</body>
+</html>
